@@ -9,7 +9,7 @@ const dayStr = (d = new Date()) => d.toLocaleDateString('en-CA');
 const addDays = n => dayStr(dateOff(n));
 
 /* ---------- state ---------- */
-const fresh = () => ({ profile: null, done: {}, ex: {}, xp: 0, streak: { last: '', count: 0, best: 0 }, days: {}, daily: { date: '', checked: [] }, dailyDone: {}, freezes: 1, goal: 50, journal: [], favs: [], cards: {}, sessions: [], wish: [], theme: 'auto', answers: {}, jobs: [], sims: [], rp: {}, drill: { right: 0, total: 0 }, remind: { on: false, time: '18:00' } });
+const fresh = () => ({ profile: null, done: {}, ex: {}, xp: 0, streak: { last: '', count: 0, best: 0 }, days: {}, daily: { date: '', checked: [] }, dailyDone: {}, freezes: 1, goal: 50, journal: [], favs: [], cards: {}, sessions: [], wish: [], theme: 'auto', answers: {}, jobs: [], sims: [], rp: {}, drill: { right: 0, total: 0 }, remind: { on: false, time: '18:00' }, marks: [], last: '', textSize: 'n' });
 let S;
 try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = fresh(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage unavailable */ } };
@@ -87,6 +87,8 @@ const IC = {
   arrow: '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
   back: '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
   chev: '<polyline points="9 18 15 12 9 6"/>',
+  search: '<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>',
+  bookmark: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
   briefcase: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
   headphones: '<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>',
   chart: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
@@ -98,7 +100,7 @@ const IC = {
 const icon = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const flame = () => icon('flame');
 const NAV = [['home', 'Today', 'home'], ['learn', 'Learn', 'book'], ['practice', 'Practice', 'mic'], ['hub', 'Toolbox', 'briefcase'], ['review', 'Review', 'repeat'], ['journal', 'Journal', 'edit'], ['profile', 'Me', 'user']];
-const GROUP = { hub: ['tips', 'toolkit', 'answers', 'jobs', 'progress', 'plan'], practice: ['sim', 'roleplay', 'listen'] };
+const GROUP = { hub: ['tips', 'toolkit', 'answers', 'jobs', 'progress', 'plan', 'saved', 'search'], practice: ['sim', 'roleplay', 'listen'] };
 window.SB = { get S() { return S; }, set S(v) { S = v; }, save, touch, toast, esc, icon, go: h => { location.hash = '#/' + h; }, render: () => render(), $, $$, dayStr, addDays, dateOff, courses, allLessons, lessonId, courseById, radar: () => radar(), skillNow: k => skillNow(k), level: () => level(), SKILLS };
 
 /* ---------- router ---------- */
@@ -116,7 +118,7 @@ function render() {
   }
   const navHTML = NAV.map(([k, label, ic]) => { const on = view === k || (k === 'learn' && (view === 'course' || view === 'lesson')) || (GROUP[k] || []).includes(view); return `<a href="#/${k}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span></a>`; }).join('');
   $('#nav').innerHTML = navHTML; $('#tabs').innerHTML = navHTML;
-  $('#chips').innerHTML = `<span class="tchip fire" title="Day streak">${flame()}${streakNow()}</span><span class="tchip" title="XP">${icon('zap')}${S.xp}</span><button class="tchip icon" data-act="theme" aria-label="Change theme">${icon('contrast')}</button><button class="tchip icon" data-act="help" aria-label="Keyboard shortcuts">${icon('help')}</button>`;
+  $('#chips').innerHTML = `<a class="tchip icon" href="#/search" aria-label="Search everything">${icon('search')}</a><span class="tchip fire" title="Day streak">${flame()}${streakNow()}</span><span class="tchip" title="XP">${icon('zap')}${S.xp}</span><button class="tchip icon" data-act="theme" aria-label="Change theme">${icon('contrast')}</button><button class="tchip icon" data-act="help" aria-label="Keyboard shortcuts">${icon('help')}</button>`;
   const views = { home: homeView, learn: learnView, course: courseView, lesson: lessonView, practice: practiceView, tips: tipsView, toolkit: toolkitView, review: reviewView, journal: journalView, profile: profileView, ...((window.SBX && window.SBX.views) || {}) };
   main.innerHTML = (views[view] || homeView)(arg);
   window.scrollTo(0, 0);
@@ -195,6 +197,7 @@ function homeView() {
   const tip = tipOfDay(), total = allLessons.length, done = Object.keys(S.done).length;
   const jobsDue = (S.jobs || []).filter(j => j.follow && j.follow <= dayStr() && ['Applied', 'Screening', 'Interview'].includes(j.stage)).length;
   const goalMsg = todayXP() >= S.goal ? 'Daily goal complete. Nice work!' : `${S.goal - todayXP()} XP to hit today's goal.`;
+  const resume = S.last && !S.done[S.last] && (!nl || nl.id !== S.last) ? lessonById(S.last) : null;
   return `
   <div class="hero"><p class="eyebrow">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
     <h1>${greet}${p.name ? ', ' + esc(p.name) : ''}.</h1>
@@ -219,6 +222,7 @@ function homeView() {
         <li><a href="#/practice"><span class="ico">${icon('mic')}</span><span><b>Speak for 60 seconds</b><small>Mock interview or small-talk prompt</small></span></a></li>
         <li><a href="#/review"><span class="ico">${icon('repeat')}</span><span><b>Review ${due} card${due === 1 ? '' : 's'}</b><small>${due ? 'Spaced repetition due now' : 'You are caught up'}</small></span>${due ? '' : `<span class="tick">${icon('check')}</span>`}</a></li>
         <li><a href="#/journal"><span class="ico">${icon('edit')}</span><span><b>Reflect for 2 minutes</b><small>${esc(journalPrompt())}</small></span></a></li>
+        ${resume ? `<li><a href="#/lesson/${resume.id}"><span class="ico">${icon('book')}</span><span><b>Continue where you stopped</b><small>${esc(resume.l.t)}</small></span></a></li>` : ''}
         ${jobsDue ? `<li><a href="#/jobs"><span class="ico">${icon('briefcase')}</span><span><b>Follow up on ${jobsDue} application${jobsDue === 1 ? '' : 's'}</b><small>Reminders you set are due</small></span></a></li>` : ''}
         <li><a href="#/tips"><span class="ico">${icon('zap')}</span><span><b>Tip of the day</b><small>${esc(tip.text)}</small></span></a></li>
       </ul></section>
@@ -281,6 +285,7 @@ function lessonView(id) {
   const x = lessonById(id); if (!x) return learnView();
   if (!L || L.id !== id) L = { id, x, ans: {}, banner: null };
   const { c, l, i } = x, done = S.done[id], exs = S.ex[id] || [], d = l.deep || {};
+  if (S.last !== id) { S.last = id; save(); }
   const prev = i > 0 ? lessonId(c, i - 1) : null, next = i < c.lessons.length - 1 ? lessonId(c, i + 1) : null;
   const toc = [['overview', 'Overview'], l.flow && ['picture', 'Big picture'], ['ideas', 'Key ideas'], l.taglish && ['taglish', 'Sa Taglish'], d.sections && ['deeper', 'Go deeper'], d.script && ['script', 'Example script'], d.mistakes && ['mistakes', 'Common mistakes'], ['tips', 'Pro tips'], l.mentor && ['mentor', "Mentor's corner"], l.memory && ['memory', 'Lock it in'], ['activities', 'Activities'], d.plan && ['plan', '7-day plan'], ['quiz', 'Quiz']].filter(Boolean);
   const b = L.banner;
@@ -291,7 +296,7 @@ function lessonView(id) {
       <p class="small muted" style="margin:14px 12px 0"><kbd>n</kbd> next · <kbd>p</kbd> previous<br><kbd>Esc</kbd> back to course</p></aside>
     <article class="doc">
       ${banner}
-      <section id="sec-overview"><p class="eyebrow">${esc(c.title)} · ${l.mins} min read ${done ? '· Completed' : ''}</p><h1>${esc(l.t)}</h1><p class="intro">${esc(l.intro)}</p></section>
+      <section id="sec-overview"><p class="eyebrow">${esc(c.title)} · ${l.mins} min read ${done ? '· Completed' : ''}</p><h1>${esc(l.t)}</h1><p class="intro">${esc(l.intro)}</p><div class="row lesson-tools"><button class="btn tint" data-act="lsnRead" data-lang="en">${icon('headphones')} Listen</button>${l.taglish ? `<button class="btn" data-act="lsnRead" data-lang="tl">${icon('headphones')} Listen in Taglish</button>` : ''}<button class="btn ghost" data-act="lsnSave" data-id="${id}" aria-pressed="${(S.marks || []).includes(id)}">${icon('bookmark')} <span>${(S.marks || []).includes(id) ? 'Saved' : 'Save'}</span></button></div></section>
       ${l.flow ? `<section id="sec-picture"><h2>The big picture</h2><div class="flow" role="img" aria-label="Steps: ${esc(l.flow.join(', then '))}">${l.flow.map((f, k) => `${k ? `<span class="arrow">${icon('arrow')}</span>` : ''}<span class="step"><i>${k + 1}</i>${esc(f)}</span>`).join('')}</div></section>` : ''}
       ${taglishHTML(l)}
       <section id="sec-ideas"><h2>Key ideas</h2><div class="stack">${l.points.map(([h, p]) => `<div class="idea"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('')}</div></section>
@@ -552,7 +557,7 @@ function profileView() {
     ${Object.entries(SKILLS).map(([k, v]) => `<div class="skill-row"><label for="ps-${k}">${v}</label><input type="range" id="ps-${k}" data-skill="${k}" min="1" max="5" value="${p.skills[k]}"><b id="sv-${k}">${p.skills[k]}</b></div>`).join('')}
     <div class="row" style="margin-top:16px"><button class="btn primary">Save changes</button></div>
   </form>
-  <section class="card sec tight"><h2 class="h-card">Settings</h2><div class="row"><button class="btn" data-act="theme">Theme: ${S.theme}</button><button class="btn" data-act="export">Back up my data</button><button class="btn" data-act="importData">Restore a backup</button><button class="btn" data-act="remindSetup">Daily reminder</button><button class="btn" data-act="installApp" id="installBtn" hidden>Install app</button><button class="btn danger" data-act="reset">Reset everything</button></div></section>`;
+  <section class="card sec tight"><h2 class="h-card">Settings</h2><div class="row"><button class="btn" data-act="theme">Theme: ${S.theme}</button><button class="btn" data-act="textSize">Text size</button><button class="btn" data-act="export">Back up my data</button><button class="btn" data-act="importData">Restore a backup</button><button class="btn" data-act="remindSetup">Daily reminder</button><button class="btn" data-act="installApp" id="installBtn" hidden>Install app</button><button class="btn danger" data-act="reset">Reset everything</button></div></section>`;
 }
 
 /* ---------- events ---------- */
@@ -687,7 +692,7 @@ document.addEventListener('keydown', e => {
   if (k === '?') { e.preventDefault(); actions.help(); return; }
   if (chord) { chord = false; const v = CHORDS[k.toLowerCase()]; if (v) { e.preventDefault(); go(v); } return; }
   if (k === 'g') { chord = true; clearTimeout(chordT); chordT = setTimeout(() => { chord = false; }, 1200); return; }
-  if (k === '/') { const q = $('#catQ') || $('#tipQ') || $('#tkQ'); if (q) { e.preventDefault(); q.focus(); } return; }
+  if (k === '/') { const q = $('#catQ') || $('#tipQ') || $('#tkQ') || $('#gsQ'); e.preventDefault(); if (q) q.focus(); else go('search'); return; }
   if (route()[0] === 'review' && /^[1-4]$/.test(k) && $('#rq')) { e.preventDefault(); reviewAnswer(+k - 1); return; }
   if (route()[0] === 'review' && k === 'Enter' && $('#revBtn') && !t.matches('button')) { e.preventDefault(); render(); return; }
   if (k.startsWith('Arrow') || k === 'Home' || k === 'End') arrowNav(e);

@@ -28,6 +28,8 @@ X.views.hub = () => {
     ${t('sim', 'mic', 'Interview simulator', 'Ten questions and a scored report')}
     ${t('plan', 'check', '30-day challenge', S().plan30 && S().plan30.start ? `Day ${planDay()} of 30` : 'A guided plan to be job-ready')}
     ${t('progress', 'chart', 'Progress report', 'Badges, speaking and XP over time')}
+    ${t('search', 'search', 'Search', 'Find any lesson or template')}
+    ${t('saved', 'bookmark', 'Saved lessons', `${(S().marks || []).length} saved`)}
     ${t('tips', 'zap', 'Tips', 'Short ideas from every lesson')}
   </div>`;
 };
@@ -443,13 +445,79 @@ Object.assign(X.actions, {
   }
 });
 
+/* ---------- search everything ---------- */
+let gsQuery = '', gsIndex = null;
+const lessonText = x => [x.l.t, x.c.title, x.l.intro, ...x.l.points.flat(), ...x.l.tips, x.l.taglish || ''].join(' ').toLowerCase();
+function gsResults() {
+  const terms = gsQuery.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return '<p class="muted">Type a word such as refund, salary, DNS or bulol. Searches every lesson, the Taglish notes and the Toolkit.</p>';
+  gsIndex = gsIndex || sb().allLessons.map(x => ({ x, text: lessonText(x), title: (x.l.t + ' ' + x.c.title).toLowerCase() }));
+  const hit = gsIndex.filter(e => terms.every(w => e.text.includes(w))).sort((p, q) => terms.filter(w => q.title.includes(w)).length - terms.filter(w => p.title.includes(w)).length);
+  const tk = (window.TOOLKIT || []).filter(t => terms.every(w => (t.t + ' ' + t.when + ' ' + t.text + ' ' + t.cat).toLowerCase().includes(w)));
+  if (!hit.length && !tk.length) return '<p class="muted">Nothing found. Try a shorter or different word.</p>';
+  return `${hit.length ? `<h2 class="h-card">Lessons (${hit.length})</h2><ul class="lessons">${hit.slice(0, 30).map(e => `<li><a href="#/lesson/${e.x.id}"><span class="grow"><b>${esc(e.x.l.t)}</b><br><span class="muted small">${esc(e.x.c.title)} · ${e.x.l.mins} min</span></span><span class="muted">${icon('chev')}</span></a></li>`).join('')}</ul>${hit.length > 30 ? '<p class="muted small">Showing the first 30. Add another word to narrow it down.</p>' : ''}` : ''}
+    ${tk.length ? `<h2 class="h-card sec tight">Toolkit (${tk.length})</h2><div class="grid">${tk.slice(0, 8).map(t => `<article class="card tpl"><h3>${esc(t.t)}</h3><p class="muted small">${esc(t.when)}</p><pre class="tplbox">${esc(t.text)}</pre></article>`).join('')}</div>` : ''}`;
+}
+X.views.search = () => `${hero('Find any lesson, script or phrase', '')}
+  <div class="toolbar"><div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg><input type="search" id="gsQ" placeholder="Search everything" aria-label="Search everything" value="${esc(gsQuery)}"></div></div>
+  <div id="gsOut" aria-live="polite">${gsResults()}</div>`;
+document.addEventListener('input', e => { if (e.target.id === 'gsQ') { gsQuery = e.target.value; $('#gsOut').innerHTML = gsResults(); } });
+
+/* ---------- saved lessons ---------- */
+X.views.saved = () => {
+  const list = (S().marks || []).map(id => sb().allLessons.find(x => x.id === id)).filter(Boolean);
+  return `${hero('Lessons you saved', 'Your shortlist to reread before interviews and shifts.')}
+  ${list.length ? `<ul class="lessons" data-nav>${list.map(x => `<li><a href="#/lesson/${x.id}"><span class="grow"><b>${esc(x.l.t)}</b><br><span class="muted small">${esc(x.c.title)} · ${x.l.mins} min</span></span><span class="muted">${icon('chev')}</span></a></li>`).join('')}</ul>` : '<p class="empty">Nothing saved yet. Open a lesson and press Save.</p>'}`;
+};
+Object.assign(X.actions, {
+  lsnSave(el) {
+    const id = el.dataset.id, m = S().marks || (S().marks = []), at = m.indexOf(id);
+    if (at < 0) m.unshift(id); else m.splice(at, 1);
+    sb().save(); el.setAttribute('aria-pressed', at < 0); el.querySelector('span').textContent = at < 0 ? 'Saved' : 'Save';
+  }
+});
+
+/* ---------- read a lesson aloud ---------- */
+let reading = null;
+function stopReading() {
+  if (!reading) return; const el = reading.el; reading = null;
+  try { speechSynthesis.cancel(); } catch { /* noop */ }
+  if (el && el.isConnected) { el.classList.remove('ok'); el.innerHTML = el.dataset.label; }
+}
+X.actions.lsnRead = el => {
+  if (!hasTTS) { toast('Your browser cannot read aloud. Try Chrome, Edge or Safari.'); return; }
+  const same = reading && reading.el === el; stopReading(); if (same) return;
+  const tl = el.dataset.lang === 'tl';
+  const sel = tl ? '#sec-taglish p' : '#sec-overview h1, #sec-overview .intro, #sec-ideas .idea h3, #sec-ideas .idea p, #sec-deeper h3, #sec-deeper p, #sec-tips li, #sec-mentor .mhack p';
+  const parts = $$(sel).map(n => n.textContent.trim()).filter(Boolean); if (!parts.length) return;
+  speechSynthesis.cancel(); el.dataset.label = el.innerHTML; el.classList.add('ok'); el.textContent = 'Stop reading';
+  const job = reading = { el };
+  const voices = speechSynthesis.getVoices(), voice = tl ? voices.find(v => /^(fil|tl)/i.test(v.lang)) : voices.find(v => v.lang === 'en-US') || voices.find(v => v.lang.startsWith('en'));
+  if (tl && !voice) toast('No Filipino voice on this device, so the default voice will read it.');
+  let i = 0;
+  const next = () => {
+    if (reading !== job) return; if (i >= parts.length) { stopReading(); return; }
+    const u = new SpeechSynthesisUtterance(parts[i++]); u.lang = tl ? 'fil-PH' : 'en-US'; if (voice) u.voice = voice; u.rate = .95; u.onend = next; u.onerror = () => { if (reading === job) stopReading(); };
+    speechSynthesis.speak(u);
+  };
+  next();
+};
+
+/* ---------- text size ---------- */
+const SIZES = { n: ['Normal', ''], l: ['Large', '112.5%'], x: ['Largest', '125%'] };
+const applySize = () => { document.documentElement.style.fontSize = (SIZES[S().textSize] || SIZES.n)[1]; };
+X.actions.textSize = () => { S().textSize = { n: 'l', l: 'x', x: 'n' }[S().textSize] || 'l'; sb().save(); applySize(); toast('Text size: ' + SIZES[S().textSize][0]); };
+window.addEventListener('DOMContentLoaded', applySize);
+
 /* ---------- lifecycle ---------- */
 X.after = view => {
+  reading = null;
   if (view !== 'sim') simStop();
   if (view !== 'listen' && view !== 'roleplay' && hasTTS) { try { speechSynthesis.cancel(); } catch { /* noop */ } }
   if (view === 'sim') simRender();
   if (view === 'roleplay') { RPS.id = null; rpRender(); }
   if (view === 'listen') lsRender();
+  if (view === 'search') { const q = $('#gsQ'); if (q && matchMedia('(hover: hover)').matches) setTimeout(() => q.focus(), 0); }
   if (view === 'profile') { const b = $('#installBtn'); if (b) b.hidden = !deferred; }
 };
 })();

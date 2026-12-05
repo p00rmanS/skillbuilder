@@ -457,3 +457,8 @@ button.pick { width: 100%; cursor: pointer; }
 .badge-item { display: flex; align-items: center; gap: var(--s2); padding: var(--s3); border-radius: var(--r-sm); background: var(--surface2); color: var(--muted); font-size: var(--fs-sm); font-weight: 600; opacity: .75; }
 .badge-item.on { background: var(--good-soft); color: var(--good-text); opacity: 1; }
 .badge-item .i { width: 18px; height: 18px; vertical-align: 0; }
+
+.lesson-tools { margin-top: var(--s4); gap: var(--s2); }
+.lesson-tools .btn[aria-pressed="true"] { color: var(--accent-strong); }
+.lesson-tools .btn[aria-pressed="true"] .i { fill: currentColor; }
+@media (max-width: 480px) { .brand { font-size: 0; gap: 0; } .chips-top { gap: 6px; } .tchip { padding-left: 10px; padding-right: 10px; } }
