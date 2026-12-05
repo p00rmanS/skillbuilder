@@ -447,7 +447,8 @@ Object.assign(X.actions, {
 
 /* ---------- search everything ---------- */
 let gsQuery = '', gsIndex = null;
-const lessonText = x => [x.l.t, x.c.title, x.l.intro, ...x.l.points.flat(), ...x.l.tips, x.l.taglish || ''].join(' ').toLowerCase();
+const deepText = l => { const d = l.deep || {}; return [...(d.sections || []).flatMap(s => [s[0], ...s[1]]), ...(d.script ? d.script[1].flat() : []), ...(d.mistakes || []), l.mentor ? l.mentor.hack + ' ' + l.mentor.world : '']; };
+const lessonText = x => [x.l.t, x.c.title, x.l.intro, ...x.l.points.flat(), ...x.l.tips, x.l.taglish || '', ...deepText(x.l)].join(' ').toLowerCase();
 function gsResults() {
   const terms = gsQuery.toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return '<p class="muted">Type a word such as refund, salary, DNS or bulol. Searches every lesson, the Taglish notes and the Toolkit.</p>';
