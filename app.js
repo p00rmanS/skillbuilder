@@ -9,7 +9,7 @@ const dayStr = (d = new Date()) => d.toLocaleDateString('en-CA');
 const addDays = n => dayStr(dateOff(n));
 
 /* ---------- state ---------- */
-const fresh = () => ({ profile: null, done: {}, ex: {}, xp: 0, streak: { last: '', count: 0, best: 0 }, days: {}, daily: { date: '', checked: [] }, dailyDone: {}, freezes: 1, goal: 50, journal: [], favs: [], cards: {}, sessions: [], wish: [], theme: 'auto', answers: {}, jobs: [], sims: [], rp: {}, drill: { right: 0, total: 0 }, remind: { on: false, time: '18:00' }, marks: [], last: '', textSize: 'n' });
+const fresh = () => ({ profile: null, done: {}, ex: {}, xp: 0, streak: { last: '', count: 0, best: 0 }, days: {}, daily: { date: '', checked: [] }, dailyDone: {}, freezes: 1, goal: 50, journal: [], favs: [], cards: {}, sessions: [], wish: [], theme: 'auto', answers: {}, jobs: [], sims: [], rp: {}, drill: { right: 0, total: 0 }, remind: { on: false, time: '18:00' }, marks: [], last: '', textSize: 'n', typing: { best: 0, runs: [] }, quizzes: [] });
 let S;
 try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = fresh(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage unavailable */ } };
@@ -100,7 +100,7 @@ const IC = {
 const icon = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const flame = () => icon('flame');
 const NAV = [['home', 'Today', 'home'], ['learn', 'Learn', 'book'], ['practice', 'Practice', 'mic'], ['hub', 'Toolbox', 'briefcase'], ['review', 'Review', 'repeat'], ['journal', 'Journal', 'edit'], ['profile', 'Me', 'user']];
-const GROUP = { hub: ['tips', 'toolkit', 'answers', 'jobs', 'progress', 'plan', 'saved', 'search'], practice: ['sim', 'roleplay', 'listen'] };
+const GROUP = { hub: ['tips', 'toolkit', 'answers', 'jobs', 'progress', 'plan', 'saved', 'search', 'typing', 'quiz'], practice: ['sim', 'roleplay', 'listen'] };
 window.SB = { get S() { return S; }, set S(v) { S = v; }, save, touch, toast, esc, icon, go: h => { location.hash = '#/' + h; }, render: () => render(), $, $$, dayStr, addDays, dateOff, courses, allLessons, lessonId, courseById, radar: () => radar(), skillNow: k => skillNow(k), level: () => level(), SKILLS };
 
 /* ---------- router ---------- */

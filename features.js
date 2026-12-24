@@ -27,6 +27,8 @@ X.views.hub = () => {
     ${t('jobs', 'briefcase', 'Job tracker', jobsDue ? `${jobsDue} follow-up${jobsDue === 1 ? '' : 's'} due` : 'Applications and follow-ups')}
     ${t('sim', 'mic', 'Interview simulator', 'Ten questions and a scored report')}
     ${t('plan', 'check', '30-day challenge', S().plan30 && S().plan30.start ? `Day ${planDay()} of 30` : 'A guided plan to be job-ready')}
+    ${t('typing', 'edit', 'Typing test', (S().typing || {}).best ? `Best ${S().typing.best} words a minute` : 'One minute, speed and accuracy')}
+    ${t('quiz', 'zap', 'Quick quiz', 'Ten mixed questions from your lessons')}
     ${t('progress', 'chart', 'Progress report', 'Badges, speaking and XP over time')}
     ${t('search', 'search', 'Search', 'Find any lesson or template')}
     ${t('saved', 'bookmark', 'Saved lessons', `${(S().marks || []).length} saved`)}
@@ -399,7 +401,8 @@ function badges() {
     ['1,000 XP', s.xp >= 1000], ['5,000 XP', s.xp >= 5000], ['First speaking session', s.sessions.length >= 1], ['One hour spoken', spoken >= 60],
     ['First interview round', (s.sims || []).length >= 1], ['5 interview rounds', (s.sims || []).length >= 5], ['5 answers written', answers >= 5], ['All 14 answers written', answers >= 14],
     ['First application', (s.jobs || []).length >= 1], ['10 applications', (s.jobs || []).length >= 10], ['An interview booked', (s.jobs || []).some(j => j.stage === 'Interview' || j.stage === 'Offer')],
-    ['3 roleplays done', rp >= 3], ['All roleplays done', rp >= window.RP.length], ['50 listening drills right', (s.drill || {}).right >= 50], ['7 challenge days', pd >= 7], ['30-day challenge complete', pd >= 30]
+    ['3 roleplays done', rp >= 3], ['All roleplays done', rp >= window.RP.length], ['50 listening drills right', (s.drill || {}).right >= 50], ['7 challenge days', pd >= 7], ['30-day challenge complete', pd >= 30],
+    ['40 words a minute', (s.typing || {}).best >= 40], ['Perfect quick quiz', (s.quizzes || []).some(q => q.score === q.n && q.n >= 10)]
   ];
 }
 
@@ -510,6 +513,108 @@ const applySize = () => { document.documentElement.style.fontSize = (SIZES[S().t
 X.actions.textSize = () => { S().textSize = { n: 'l', l: 'x', x: 'n' }[S().textSize] || 'l'; sb().save(); applySize(); toast('Text size: ' + SIZES[S().textSize][0]); };
 window.addEventListener('DOMContentLoaded', applySize);
 
+/* ---------- typing test ---------- */
+const PASSAGES = [
+  'Thank you for contacting support. I am sorry you are having trouble signing in. Please open the reset page, enter your email address and follow the link we send. If it does not arrive in five minutes, check your spam folder and reply to this message so I can help you further.',
+  'Hi Maria, I have checked your order and it left our warehouse on Tuesday. The carrier shows a short delay at the sorting hub. I have opened a trace and I will email you an update by noon tomorrow. Thank you for your patience, and please tell me if your address has changed.',
+  'Ticket note: customer reports that the video call drops every ten minutes. Tested with a wired connection and the problem stopped. Likely cause is weak wireless signal in the room. Advised moving the router to a central spot. Follow up on Friday to confirm the calls stay connected.',
+  'To protect your account, we will never ask for your password. If you receive a message that looks suspicious, do not click any links. Forward it to our security team and then delete it. We will review it and let you know whether your account needs any further action from you.',
+  'Our team will carry out planned maintenance this Saturday between two and four in the morning, Eastern time. Some users may not be able to sign in during this window. No data will be lost. We will post a short update when the work is finished and all services are running as normal.'
+];
+const TY = { text: '', start: 0, tick: null, done: false };
+const typingStop = () => { clearInterval(TY.tick); TY.tick = null; };
+function typingStats(v) {
+  let ok = 0; for (let i = 0; i < v.length; i++) if (v[i] === TY.text[i]) ok++;
+  const mins = Math.max((Date.now() - TY.start) / 60000, 1 / 60);
+  return { ok, wpm: Math.round(ok / 5 / mins), acc: v.length ? Math.round(ok / v.length * 100) : 100 };
+}
+function typingRender() {
+  const el = $('#tybox'); if (!el) return;
+  typingStop(); TY.start = 0; TY.done = false;
+  let next = TY.text; while (next === TY.text) next = rnd(PASSAGES); TY.text = next;
+  el.innerHTML = `<div class="card"><p class="ty-text" id="tyText"></p><textarea id="tyIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the passage here" placeholder="The minute starts with your first key."></textarea>
+    <div class="metrics"><div class="metric"><b id="tyTime">60s</b><span class="muted small">Time left</span></div><div class="metric"><b id="tyWpm">0</b><span class="muted small">Words / min</span></div><div class="metric"><b id="tyAcc">100%</b><span class="muted small">Accuracy</span></div></div>
+    <div id="tyOut" aria-live="polite"></div><div class="row end-row"><button class="btn" data-act="tyNew">New passage</button></div></div>`;
+  typingPaint('');
+}
+function typingPaint(v) {
+  $('#tyText').innerHTML = [...TY.text].map((ch, i) => `<span class="${i < v.length ? (v[i] === ch ? 'ok' : 'no') : i === v.length ? 'at' : ''}">${esc(ch)}</span>`).join('');
+}
+function typingEnd() {
+  if (TY.done) return; TY.done = true; typingStop();
+  const box = $('#tyIn'); if (!box) return; box.disabled = true;
+  const st = typingStats(box.value), T = S().typing || (S().typing = { best: 0, runs: [] });
+  const counted = box.value.length >= 40 && st.acc >= 80, record = counted && st.wpm > T.best;
+  if (counted) { T.runs.unshift({ date: sb().dayStr(), wpm: st.wpm, acc: st.acc }); T.runs = T.runs.slice(0, 30); if (record) T.best = st.wpm; sb().touch(10); } else sb().save();
+  $('#tyWpm').textContent = st.wpm; $('#tyAcc').textContent = st.acc + '%';
+  $('#tyOut').innerHTML = `<div class="why"><b>${!counted ? 'Not counted' : record ? 'New best' : 'Done'}: ${st.wpm} words a minute, ${st.acc}% accurate</b><p>${!counted ? 'Type at least 40 characters with 80% accuracy for the run to count.' : st.acc < 95 ? 'Slow down a little. Accuracy first, speed follows.' : 'Accurate. Now try to keep that accuracy while going a bit faster.'}</p></div>`;
+}
+document.addEventListener('input', e => {
+  if (e.target.id !== 'tyIn' || TY.done) return;
+  const v = e.target.value;
+  if (!TY.start) {
+    TY.start = Date.now();
+    TY.tick = setInterval(() => { const left = Math.max(0, 60 - Math.floor((Date.now() - TY.start) / 1000)); const t = $('#tyTime'); if (t) t.textContent = left + 's'; if (!left) typingEnd(); }, 250);
+  }
+  typingPaint(v); const st = typingStats(v); if (Date.now() - TY.start > 3000) $('#tyWpm').textContent = st.wpm; $('#tyAcc').textContent = st.acc + '%';
+  if (v.length >= TY.text.length) typingEnd();
+});
+document.addEventListener('paste', e => { if (e.target.id === 'tyIn') { e.preventDefault(); toast('Pasting is off for the test.'); } });
+document.addEventListener('drop', e => { if (e.target.id === 'tyIn') { e.preventDefault(); toast('Type it rather than dropping text in.'); } });
+X.actions.tyNew = () => { typingRender(); $('#tyIn').focus(); };
+X.views.typing = () => {
+  const T = S().typing || { best: 0, runs: [] };
+  return `${hero('Test your typing speed and accuracy', 'Many support employers test typing. Check each job post for the speed they ask for.')}<div id="tybox"></div>
+  ${T.runs.length ? `<section class="sec tight"><h2 class="h-card">Recent runs · best ${T.best} words a minute</h2><div class="card flat">${T.runs.slice(0, 6).map(r => `<div class="entry"><div class="row between"><b>${r.wpm} words a minute</b><span class="muted small">${r.acc}% · ${esc(r.date)}</span></div></div>`).join('')}</div></section>` : ''}`;
+};
+
+/* ---------- quick quiz ---------- */
+const QZ = { set: 'All', qs: [], i: 0, right: 0, wrong: [], picked: null };
+function quizPool() {
+  const all = sb().allLessons.filter(x => QZ.set === 'All' || (QZ.set === 'My finished lessons' ? S().done[x.id] : x.c.cat === QZ.set));
+  return all.flatMap(x => x.l.quiz.map((q, k) => ({ q, x, key: `${x.id}.${k}` })));
+}
+function quizRender() {
+  const el = $('#qzbox'); if (!el) return;
+  if (!QZ.qs.length) {
+    const sets = ['All', ...new Set(sb().courses.map(c => c.cat)), 'My finished lessons'];
+    el.innerHTML = `<div class="card"><h2 class="h-card">Pick a topic</h2><div class="chips" data-nav>${sets.map(s => `<button class="chip ${s === QZ.set ? 'on' : ''}" data-act="qzSet" data-v="${esc(s)}" aria-pressed="${s === QZ.set}">${esc(s)}</button>`).join('')}</div>
+      <p class="muted small note">${quizPool().length} questions in this set. Answer with keys 1 to 4.</p><div class="row end-row"><button class="btn primary lg" data-act="qzStart" ${quizPool().length ? '' : 'disabled'}>Start 10 questions</button></div></div>`; return;
+  }
+  if (QZ.i >= QZ.qs.length) {
+    el.innerHTML = `<div class="card"><h2 class="h-card">You got ${QZ.right} of ${QZ.qs.length}</h2>
+      ${QZ.wrong.length ? `<h3>Worth rereading</h3><ul class="reviewlist">${QZ.wrong.map(w => `<li><span>${esc(w.q.q)}<br><span class="muted small">Answer: ${esc(w.q.o[w.q.a])}</span></span><span class="small">${lessonLink(w.x.id)}</span></li>`).join('')}</ul>` : '<p>Every one correct. Try another topic.</p>'}
+      <div class="row end-row"><button class="btn primary" data-act="qzAgain">Another round</button></div></div>`; return;
+  }
+  const { q, x } = QZ.qs[QZ.i];
+  el.innerHTML = `<div class="card"><p class="eyebrow">Question ${QZ.i + 1} of ${QZ.qs.length} · ${esc(x.c.title)}</p><h2 class="h-card">${esc(q.q)}</h2>
+    ${q.o.map((o, j) => `<button class="opt" data-act="qzPick" data-j="${j}"><kbd>${j + 1}</kbd><span>${esc(o)}</span></button>`).join('')}<div id="qzfb"></div></div>`;
+}
+function quizPick(j) {
+  if (QZ.picked != null || !QZ.qs[QZ.i]) return;
+  const item = QZ.qs[QZ.i], opts = $$('#qzbox .opt'); if (!opts[j]) return;
+  QZ.picked = j; const ok = j === item.q.a; if (ok) QZ.right++; else QZ.wrong.push(item);
+  opts.forEach((b, k) => { b.disabled = true; if (k === item.q.a) b.classList.add('right'); else if (k === j) b.classList.add('wrong'); });
+  $('#qzfb').innerHTML = `<div class="why">${esc(item.q.w)}</div><div class="row end-row"><button class="btn primary" data-act="qzNext" id="qzNext">${QZ.i + 1 < QZ.qs.length ? 'Next' : 'See score'}</button></div>`;
+  $('#qzNext').focus();
+}
+Object.assign(X.actions, {
+  qzSet(el) { QZ.set = el.dataset.v; quizRender(); },
+  qzStart() { QZ.qs = shuffled(quizPool(), String(Date.now())).slice(0, 10); QZ.i = 0; QZ.right = 0; QZ.wrong = []; QZ.picked = null; quizRender(); },
+  qzPick(el) { quizPick(+el.dataset.j); },
+  qzNext() {
+    QZ.i++; QZ.picked = null;
+    if (QZ.i === QZ.qs.length) { const Z = S().quizzes || (S().quizzes = []); Z.unshift({ date: sb().dayStr(), score: QZ.right, n: QZ.qs.length }); S().quizzes = Z.slice(0, 40); if (QZ.right) { sb().touch(QZ.right * 2); toast(`Quiz done +${QZ.right * 2} XP`); } else sb().save(); }
+    quizRender(); window.scrollTo(0, 0);
+  },
+  qzAgain() { QZ.qs = []; quizRender(); }
+});
+document.addEventListener('keydown', e => {
+  if (location.hash !== '#/quiz' || e.ctrlKey || e.metaKey || e.altKey || !/^[1-4]$/.test(e.key) || !$('#help').hidden) return;
+  if (QZ.qs.length && QZ.i < QZ.qs.length) { e.preventDefault(); quizPick(+e.key - 1); }
+});
+X.views.quiz = () => `${hero('Ten quick questions, mixed from your lessons', 'A fast way to find what has not stuck yet.')}<div id="qzbox"></div>`;
+
 /* ---------- lifecycle ---------- */
 X.after = view => {
   reading = null;
@@ -518,6 +623,9 @@ X.after = view => {
   if (view === 'sim') simRender();
   if (view === 'roleplay') { RPS.id = null; rpRender(); }
   if (view === 'listen') lsRender();
+  typingStop();
+  if (view === 'typing') typingRender();
+  if (view === 'quiz') { QZ.qs = []; quizRender(); }
   if (view === 'search') { const q = $('#gsQ'); if (q && matchMedia('(hover: hover)').matches) setTimeout(() => q.focus(), 0); }
   if (view === 'profile') { const b = $('#installBtn'); if (b) b.hidden = !deferred; }
 };

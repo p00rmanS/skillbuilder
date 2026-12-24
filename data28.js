@@ -1,0 +1,116 @@
+// Batch 10: passing pre-employment tests. Lessons carry mentor and Taglish entries.
+(() => {
+const LD = (t, mins, flow, intro, points, tips, et, es, quiz, deep) => ({ t, mins, flow, intro, points, tips, ex: { t: et, steps: es }, quiz, deep });
+const Q = (q, o, a, w) => ({ q, o, a, w });
+const DP = (sections, st, sl, mistakes, plan) => ({ sections, script: [st, sl], mistakes, plan });
+const M = (hack, world, q, r, w1, w2, w3, why) => ({ hack, world, q: [q, r, w1, w2, w3, why] });
+const T = (t, m) => ({ t, m });
+
+window.COURSES.push({
+  id: 'screen', title: 'Pass the Pre-Employment Tests', skill: 'interview', hue: 290, cat: 'Career',
+  blurb: 'Typing, grammar, listening, judgement and computer tests that come before the interview.',
+  lessons: [
+  LD(`Typing tests: accuracy first, then speed`, 8, [`Sit well`, `Look at the screen`, `Stay accurate`, `Build speed`],
+    `Many support roles start with a typing test. Accuracy matters as much as speed, and both improve with short daily practice.`,
+    [[`Posture`, `Feet flat, wrists level, fingers resting on the home row (ASDF and JKL;).`],
+     [`Eyes on the screen`, `Looking at the keys slows you down and hides mistakes.`],
+     [`Accuracy first`, `Fix your weak keys before chasing speed.`],
+     [`Short daily sessions`, `Ten minutes a day beats one long session a week.`]],
+    [`Check the job post for the speed required.`, `Use the typing test in your Toolbox.`, `Warm up before the real test.`],
+    `Typing routine`, [`Do one test in the Toolbox and note your result.`, `Practise your three weakest keys.`, `Do a second test.`, `Record both results.`],
+    [Q(`What should you improve first?`, [`Speed, ignoring errors`, `Accuracy`, `Keyboard colour`, `Volume`], 1, `Errors cost more time and marks than a slower pace.`)],
+    DP([[`How speed is counted`, [`Most tests count five characters as one word. Some subtract errors, so a fast but messy run can score lower than a calm one.`]],
+        [`Touch typing`, [`Learn which finger handles which key. It feels slower for a week or two, then overtakes hunting and pecking.`]],
+        [`Test day`, [`Close other apps, use a full keyboard if allowed, read the instructions, and do not stop to correct unless the test requires it.`]]],
+      `A practice plan`, [[`Step`, `One warm-up run, not counted.`], [`Step`, `Three one-minute runs.`], [`Step`, `Note the keys you missed.`], [`Step`, `Practise those for two minutes.`]],
+      [`Looking at the keys.`, `Racing and making errors.`, `Practising only once before the test.`, `Ignoring posture.`],
+      [`Day 1: Measure your baseline.`, `Day 2: Learn home row.`, `Day 3: Practise weak keys.`, `Day 4: Three runs.`, `Day 5: Accuracy drill.`, `Day 6: Speed drill.`, `Day 7: Compare results.`])),
+  LD(`Grammar and written English tests`, 9, [`Read twice`, `Check the verb`, `Check the article`, `Read it aloud`],
+    `Written tests often ask you to pick the correct sentence or write a short customer reply. A few patterns cover many questions.`,
+    [[`Subject and verb agree`, `"The customer has", "The customers have".`],
+     [`Articles`, `Use "a" for one of many, "the" for a specific one.`],
+     [`Tense`, `Keep it consistent: "I checked and found", not "I checked and find".`],
+     [`Common pairs`, `your/you're, its/it's, their/there, then/than.`]],
+    [`Read the whole question first.`, `If two answers look right, pick the simpler and more polite one.`, `In writing tasks, leave a minute to proofread.`],
+    `Error hunt`, [`Write five sentences from a support reply.`, `Check verbs and articles.`, `Check the common pairs.`, `Read them aloud.`],
+    [Q(`Which sentence is correct?`, [`Your welcome to reply.`, `You're welcome to reply.`, `Youre welcome to reply.`, `Your' welcome to reply.`], 1, `"You're" means "you are".`)],
+    DP([[`Your-language traps`, [`Filipino and Spanish speakers often drop articles or mix "he" and "she", and plurals. Check those three first.`]],
+        [`Writing a reply`, [`Greet, acknowledge, answer, next step. Short sentences have fewer errors.`]],
+        [`Spelling variants`, [`US and UK spellings differ. Match the employer: color or colour, organize or organise.`]]],
+      `A clean reply`, [[`You`, `Hi Sam, thank you for your message. I have checked your account and reset your password. You're all set to sign in. Please reply if you need anything else.`]],
+      [`Long sentences.`, `Skipping proofreading.`, `Mixing tenses.`, `Text-speak.`],
+      [`Day 1: Subject-verb.`, `Day 2: Articles.`, `Day 3: Tenses.`, `Day 4: Common pairs.`, `Day 5: Write a reply.`, `Day 6: Proofread.`, `Day 7: Timed practice.`])),
+  LD(`Listening and data-entry tests`, 8, [`Prepare`, `Listen for key facts`, `Type`, `Verify`],
+    `You may hear a customer and then answer questions or fill in a form. The skill is catching names, numbers and the real problem.`,
+    [[`Prepare`, `Use good headphones and a quiet room.`],
+     [`Key facts`, `Who, what problem, numbers, what they want.`],
+     [`Type as you listen`, `Short notes, then tidy them.`],
+     [`Verify`, `Check digits and spelling before submitting.`]],
+    [`Practise with the listening drills.`, `Do not panic if you miss a word; keep going.`, `Watch for thirteen and thirty.`],
+    `Capture drill`, [`Play five phone-number drills.`, `Play five name drills.`, `Summarise a short video in two lines.`, `Check your accuracy.`],
+    [Q(`What should you do if you miss one word?`, [`Stop listening`, `Keep listening and catch the meaning`, `Guess every word after`, `Leave the test`], 1, `Stopping makes you miss more.`)],
+    DP([[`A note layout`, [`Name, number, problem, wants. Four lines with space for each, set up before the audio starts.`]],
+        [`Data entry accuracy`, [`Read each field back against the source. Transposed digits are the most common mistake.`]],
+        [`Accents`, [`Tests may use different accents. Practise American, British and Australian voices.`]]],
+      `Capturing a call`, [[`Note`, `Name: Lee. Number: 555 0142. Problem: charged twice. Wants: refund.`]],
+      [`Writing full sentences while listening.`, `Not checking digits.`, `Poor headphones.`, `Giving up after one miss.`],
+      [`Day 1: Set the layout.`, `Day 2: Numbers.`, `Day 3: Names.`, `Day 4: Emails.`, `Day 5: Sentences.`, `Day 6: Other accents.`, `Day 7: Timed run.`])),
+  LD(`Situational judgement tests`, 9, [`Spot the priority`, `Protect the customer`, `Follow process`, `Communicate`],
+    `These tests give a work scene and several responses. Employers look for calm, honesty, ownership and respect for process.`,
+    [[`Customer impact`, `Deal with what hurts the customer most first.`],
+     [`Honesty`, `Never invent an answer or hide a mistake.`],
+     [`Process and safety`, `Do not skip verification or policy to please someone.`],
+     [`Ownership`, `Take the next step and tell people.`]],
+    [`Answer as the employee you want to be, consistently.`, `Avoid extremes: ignoring it, or breaking the rules.`, `Read the role in the job post for clues.`],
+    `Judge a scene`, [`Write a scene from support work.`, `List four possible responses.`, `Rank them and explain why.`, `Compare with a friend.`],
+    [Q(`A caller is in a hurry and fails verification. What do you do?`, [`Help anyway`, `Explain politely and offer another approved way to verify`, `Hang up`, `Ask a friend to verify`], 1, `Protecting the account comes first, with a helpful path forward.`)],
+    DP([[`Reading the options`, [`Good answers usually combine empathy, a concrete action and communication. Weak ones pass the problem on or promise too much.`]],
+        [`Most and least`, [`Some tests ask for the best and worst option. The worst is often dishonest, unsafe or rude.`]],
+        [`Consistency`, [`Similar questions may repeat. Answer by principle, not by mood.`]]],
+      `Thinking it through`, [[`Scene`, `Two chats waiting; one customer cannot pay, one asks about colours.`], [`Choice`, `Help the payment problem first, and send the other a short note with a time.`]],
+      [`Choosing to do nothing.`, `Breaking policy to be nice.`, `Blaming others.`, `Contradicting yourself.`],
+      [`Day 1: Learn the four principles.`, `Day 2: Write a scene.`, `Day 3: Rank answers.`, `Day 4: Play roleplays.`, `Day 5: Discuss.`, `Day 6: Timed practice.`, `Day 7: Review.`])),
+  LD(`Computer and logic basics tests`, 9, [`Files`, `Shortcuts`, `Browser`, `Patterns`],
+    `Some employers check everyday computer skills and simple reasoning. These are very learnable.`,
+    [[`Files and folders`, `Save, rename, move, attach and find a file.`],
+     [`Shortcuts`, `Copy, paste, undo, find, switch window.`],
+     [`Browser`, `Tabs, bookmarks, clearing cache, private window.`],
+     [`Patterns`, `For sequences, look at the difference between neighbours.`]],
+    [`Practise shortcuts until automatic.`, `Skip and return to hard logic items if allowed.`, `Read whether wrong answers lose marks.`],
+    `Skills check`, [`Do ten shortcuts without the mouse.`, `Create, rename and attach a file.`, `Clear your browser cache.`, `Solve three number sequences.`],
+    [Q(`What comes next: 3, 6, 12, 24?`, [`30`, `48`, `36`, `27`], 1, `Each number doubles.`)],
+    DP([[`Shortcuts to know`, [`Ctrl or Cmd with C, V, X, Z, F, S, T, W. Alt-Tab or Cmd-Tab switches windows.`]],
+        [`Troubleshooting questions`, [`Choose the simplest safe step first: check cables, restart, update.`]],
+        [`Logic questions`, [`Write the differences, check for doubling or alternating patterns, and eliminate impossible options.`]]],
+      `A sequence`, [[`Question`, `2, 5, 8, 11, ?`], [`Think`, `Each step adds 3.`], [`Answer`, `14`]],
+      [`Spending too long on one item.`, `Not reading instructions.`, `Forgetting to save.`, `Guessing without eliminating.`],
+      [`Day 1: Files.`, `Day 2: Shortcuts.`, `Day 3: Browser.`, `Day 4: Sequences.`, `Day 5: Troubleshooting.`, `Day 6: Timed mix.`, `Day 7: Review.`]))
+  ]
+});
+
+Object.assign(window.MENTOR = window.MENTOR || {}, {
+'screen.0': M(`The night before a typing test, do three relaxed runs and stop. On the day, do one warm-up, breathe out, and aim for your normal speed. Nerves make people race and miss.`,
+  `US: Typing tests are common for chat roles. | UK: Often paired with a writing task. | Australia: Similar. | Philippines: Standard in BPO hiring.`,
+  `What is the best approach on test day?`, `Warm up and aim for your normal accurate pace`, `Type as fast as possible`, `Skip the instructions`, `Practise for five hours first`, `Calm accuracy scores better than racing.`),
+'screen.1': M(`Keep a list of your own top three mistakes and check only for those in the last minute. It is faster and finds more than rereading everything vaguely.`,
+  `US: American spelling. | UK and Australia: British spelling. | Spain: Watch English word order. | Philippines: Watch articles, tense and he or she.`,
+  `What is an efficient final check?`, `Look for your own most common errors`, `Change every word`, `Add longer words`, `Do not check`, `Targeted proofreading is quick and effective.`),
+'screen.2': M(`Draw your four-line note layout before pressing play. Catch numbers and names first; the story you can rebuild, the digits you cannot.`,
+  `Everywhere: Listen for the request. | US and UK: Accents vary widely. | Philippines: Voice and listening screens are common.`,
+  `Which details should you capture first?`, `Names and numbers`, `Filler words`, `The greeting`, `Background noise`, `They are the hardest to reconstruct.`),
+'screen.3': M(`Use a fixed order in your head: safety and honesty, then customer impact, then process, then speed. It settles most close calls.`,
+  `US: Ownership is prized. | UK: Fairness and process. | Australia: Common sense and honesty. | Philippines: Do not choose silence to avoid conflict.`,
+  `Which should never be traded for speed?`, `Honesty and safety`, `Greetings`, `Font size`, `Coffee breaks`, `They protect the customer and the company.`),
+'screen.4': M(`Learn ten shortcuts and use them for a week without the mouse. It shows in practical tests and saves time on the job every day.`,
+  `Everywhere: Basic computer fluency is assumed for remote work. | US: Some roles test Windows and Google tools. | Philippines: Often part of the BPO exam.`,
+  `How do you make shortcuts automatic?`, `Use them daily for a week`, `Read them once`, `Print them only`, `Avoid the keyboard`, `Repetition builds habit.`)
+});
+
+Object.assign(window.TAGLISH = window.TAGLISH || {}, {
+'screen.0': T(`Sa typing test, mas mahalaga muna ang accuracy kaysa bilis. Umupo nang maayos, tumingin sa screen at hindi sa keyboard, at mag-practice ng sampung minuto araw-araw.`, `"Tama muna bago bilis."`),
+'screen.1': T(`Sa grammar test, tingnan ang verb, articles, tense, at mga pares gaya ng your at you're. Kung dalawa ang mukhang tama, piliin ang mas simple at magalang.`, `"Verb, Article, Tense, Pares."`),
+'screen.2': T(`Sa listening test, ihanda muna ang apat na linya: pangalan, numero, problema, gusto. Kapag may na-miss na salita, tuloy lang sa pakikinig.`, `"Pangalan, Numero, Problema, Gusto."`),
+'screen.3': T(`Sa situational judgement, unahin ang katapatan at kaligtasan, tapos epekto sa customer, proseso, at komunikasyon. Iwasan ang sobra: pagbalewala o paglabag sa patakaran.`, `"Tapat, Customer, Proseso, Sabi."`),
+'screen.4': T(`Sa computer test, alamin ang files, shortcuts, browser, at simpleng pattern. Gamitin ang shortcuts araw-araw hanggang automatic.`, `"Files, Shortcuts, Browser, Pattern."`)
+});
+})();
