@@ -462,3 +462,10 @@ button.pick { width: 100%; cursor: pointer; }
 .lesson-tools .btn[aria-pressed="true"] { color: var(--accent-strong); }
 .lesson-tools .btn[aria-pressed="true"] .i { fill: currentColor; }
 @media (max-width: 480px) { .brand { font-size: 0; gap: 0; } .chips-top { gap: 6px; } .tchip { padding-left: 10px; padding-right: 10px; } }
+
+/* Typing test */
+.ty-text { font-size: 1.15rem; line-height: 1.8; color: var(--muted); user-select: none; -webkit-user-select: none; }
+.ty-text .ok { color: var(--good-text); }
+.ty-text .no { color: var(--bad-text); background: var(--bad-soft); }
+.ty-text .at { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 3px; color: var(--text); }
+#tyIn { min-height: 120px; }
